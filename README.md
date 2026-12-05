@@ -7,7 +7,7 @@
 | 1 | **Shafreen** | `AU25UG079` | Owner |
 | 2 | **Lakshya R** | `AU25UG029` | Member |
 | 3 | **Praneeth** | `AU25UG044` | Member |
-| 4 | **Jashan** | `AU25UG` | Member |
+| 4 | **Jashan** | `AU25UG022` | Member |
 | 5 | **Aditya** | `AU25UG002` | Member |
 
 ---
