@@ -130,24 +130,8 @@ Create `setup.sh` in the project root to provision the folders, virtual environm
 
 ---
 
-## 6. Business Analysis Modules (`scripts/analysis.py`)
 
-`scripts/analysis.py` implements **10 analytical modules** (supporting `--city` CLI filtering, defaulting to `'ALL'`), printing formatted tables and saving key metrics to `data/pos_kpi_summary.csv`:
-
-1. **Executive POS Topline KPIs:** Filtered for `'Settled'` receipts to compute Total Settled Receipts, Total Units Sold, Gross Sales, Total Promo Discount, Net Sales, and Average Basket Value (ABV).
-2. **City & Region Sales Leaderboard:** Aggregated settled receipts by `Store_Region` and `Store_City` to rank stores by Net Sales, Receipt Count, ABV, and percentage share of total chain sales.
-3. **Department & Top 5 SKU Performance:** Computed Net Sales, Units Sold, and Average Promo Discount (%) by `Department`, and ranked the **Top 5 `Item_SKU`s** by Net Sales.
-4. **Monthly POS Sales Trend & MoM Growth:** Grouped settled receipts by `Txn_Month` (`2025-01` to `2025-12`) to compute monthly Net Sales, Receipt Count, and Month-over-Month (MoM) growth (%) via `.pct_change()`.
-5. **Day-of-Week & Shift Performance:** Analyzed Net Sales, Receipt Count, and ABV across `Txn_DayOfWeek` (Monday–Sunday) and compared performance across the four store shifts (`Morning`, `Afternoon`, `Evening`, `Weekend-Peak`).
-6. **Register Utilization & Terminal Throughput:** Compared all checkout registers (`POS-01` through `POS-08` plus `MOBILE-POS`) by Total Settled Receipts, Net Sales, and Median `Checkout_Seconds`.
-7. **Receipt Status & Void/Refund Loss Audit:** Calculated the percentage breakdown of `Receipt_Status` (`Settled`, `Refunded`, `Voided`, `Hold`) overall and by `Department`, quantifying Gross Sales lost to refunds and voids.
-8. **Checkout Speed vs. Cashier Rating Correlation:** Computed the Pearson correlation (`df['Checkout_Seconds'].corr(df['Cashier_Rating'])`) across all receipts and summarized mean `Cashier_Rating` and receipt count across checkout speed buckets (`<=30s`, `31-60s`, `61-120s`, `>120s`).
-9. **Promo Discount Tier Basket Elasticity:** Bucketed settled receipts into four promo tiers—`0% (Full Price)`, `1%–10% (Low)`, `11%–20% (Medium)`, and `>20% (Deep)`—and compared Average Units per Basket and Average Net Sales per Basket.
-10. **Tender Type Adoption & City Cross-Tabulation:** Calculated receipt count, sales share (%), and ABV by `Tender_Type`, and produced a normalized `pd.crosstab()` showing tender type share (%) across each `Store_City`.
-
----
-
-## 7. Store Performance Findings
+## 6. Store Performance Findings
 
 > **Note:** *Insert your exact console output values below after executing `python scripts/clean.py` and `python scripts/analysis.py --city ALL`.*
 
