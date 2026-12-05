@@ -5,161 +5,139 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 RAW_PATH = ROOT / "data" / "raw_data.csv"
 CLEAN_PATH = ROOT / "data" / "cleaned_pos_data.csv"
+
 CITY_MAP = {
-    "mumbai": "Mumbai", "mumabi": "Mumbai",
-    "pune": "Pune",
+    "mumbai": "Mumbai", "mumabi": "Mumbai", "pune": "Pune",
     "bengaluru": "Bengaluru", "bangalore": "Bengaluru",
     "delhi": "Delhi", "new delhi": "Delhi",
-    "hyderabad": "Hyderabad", "hyd": "Hyderabad"}
+    "hyderabad": "Hyderabad", "hyd": "Hyderabad",}
 
 REGION_MAP = {
     "Mumbai": "West", "Pune": "West",
-    "Bengaluru": "South", "Hyderabad": "South",
-    "Delhi": "North"}
+    "Bengaluru": "South", "Hyderabad": "South", "Delhi": "North",}
 
 TENDER_MAP = {
     "cc": "Credit Card", "credit card": "Credit Card",
     "dc": "Debit Card", "debit card": "Debit Card",
     "wallet": "Store Wallet", "store wallet": "Store Wallet",
-    "upi": "UPI",
-    "cash": "Cash"}
+    "upi": "UPI", "cash": "Cash",}
 
-WORD_NUMBERS = {
-    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
-    "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
 
-def log(msg):
-    print(msg)
+# 1. Remove duplicates 
+def remove_duplicates(df):
+    df = df.drop_duplicates()                                   # identical rows
+    df = df.drop_duplicates(subset="Receipt_ID", keep="first")  # same receipt ID
+    return df
 
-def parse_promo(value):
-    """Convert one raw Promo_Discount value into a decimal between 0 and 0.80."""
+# 2. Clean text 
+def clean_text(df):
+    for col in ["Shift_Name", "Department", "Receipt_Status"]:
+        df[col] = df[col].str.title()                           # 'EVENING' -> 'Evening'
+    df["Tender_Type"] = df["Tender_Type"].str.lower().map(TENDER_MAP).fillna("Unknown")
+    return df
+
+
+# 3. Fix city names
+def fix_cities(df):
+    df["Store_City"] = df["Store_City"].str.lower().map(CITY_MAP)
+    return df.dropna(subset=["Store_City"])
+
+# 4. Fix dates
+def fix_dates(df):
+    df["Txn_Date"] = pd.to_datetime(
+        df["Txn_Date"], format="mixed", dayfirst=True, errors="coerce")
+    return df.dropna(subset=["Txn_Date"])                       # drop invalid dates
+
+# 5. Turn text into numbers
+def fix_numbers(df):
+    words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+    df["Units_Sold"] = pd.to_numeric(df["Units_Sold"].str.lower().replace(words), errors="coerce")
+    df["Unit_Price"] = pd.to_numeric(df["Unit_Price"].str.replace(r"[$,]", "", regex=True), errors="coerce")
+    df["Checkout_Seconds"] = pd.to_numeric(df["Checkout_Seconds"].str.replace(" sec", ""), errors="coerce")
+    df["Cashier_Rating"] = pd.to_numeric(df["Cashier_Rating"], errors="coerce")
+    return df
+
+# 6. Fix promo discount 
+def promo_to_decimal(value):
     if pd.isna(value):
         return 0.0
-    text = str(value).strip()
-    is_percent = text.endswith("%")
+    text = str(value)
     try:
-        number = float(text.rstrip("%"))
+        number = float(text.replace("%", ""))
     except ValueError:
         return 0.0
-    if is_percent or number > 1:          # '15%' -> 0.15, 10 -> 0.10, 150 -> 1.5
+    if "%" in text or number > 1:      # '15%' -> 0.15, 10 -> 0.10
         number = number / 100
-    if number < 0 or number > 0.80:       # out-of-bounds -> no discount
+    if number < 0 or number > 0.80:    # invalid -> no discount
         return 0.0
-    return round(number, 4)
+    return number
 
-def clean(raw: pd.DataFrame) -> pd.DataFrame:
-    df = raw.copy()
-    audit = {"rows_raw": len(df)}
+def fix_promo(df):
+    df["Promo_Discount"] = df["Promo_Discount"].apply(promo_to_decimal)
+    return df
 
-    # 1: exact duplicates (on raw values) 
-    df = df.drop_duplicates()
-    audit["after_exact_dedup"] = len(df)
-
-    # strip whitespace on every string column 
-    for col in df.columns:
-        df[col] = df[col].astype("string").str.strip()
-        df[col] = df[col].replace("", pd.NA)
-
-    # Duplicate Receipt_IDs: keep first (done after stripping so ' RCP-1' == 'RCP-1')
-    df = df.drop_duplicates(subset="Receipt_ID", keep="first")
-    audit["after_id_dedup"] = len(df)
-
-    # 2: text standardisation 
-    for col in ["Shift_Name", "Department", "Receipt_Status"]:
-        df[col] = df[col].str.title()          # 'WEEKEND-PEAK' -> 'Weekend-Peak'
-    df["Tender_Type"] = (
-        df["Tender_Type"].str.lower().map(TENDER_MAP).fillna("Unknown"))
-
-    # 3: city normalisation 
-    df["Store_City"] = df["Store_City"].str.lower().map(CITY_MAP)
-    df = df.dropna(subset=["Store_City"])      # safety: unmapped cities (none expected)
-
-    # 4: multi-format date parsing 
-    df["Txn_Date"] = pd.to_datetime(
-        df["Txn_Date"], format="mixed", dayfirst=True, errors="coerce"
-    )
-    df = df.dropna(subset=["Txn_Date"])
-    audit["after_date_filter"] = len(df)
-
-    #  5: numeric string sanitisation 
-    units = df["Units_Sold"].str.lower().replace(WORD_NUMBERS)
-    df["Units_Sold"] = pd.to_numeric(units, errors="coerce")
-    df["Unit_Price"] = pd.to_numeric(
-        df["Unit_Price"].str.replace(r"[$,]", "", regex=True), errors="coerce"
-    )
-    df["Checkout_Seconds"] = pd.to_numeric(
-        df["Checkout_Seconds"].str.replace(" sec", "", regex=False).str.strip(),
-        errors="coerce",
-    )
-    df["Cashier_Rating"] = pd.to_numeric(df["Cashier_Rating"], errors="coerce")
-
-    # 6: promo discount normalisation
-    df["Promo_Discount"] = df["Promo_Discount"].apply(parse_promo)
-
-    #  7: domain-driven imputation 
+# 7. Fill missing values
+def fill_missing(df):
     df["Store_Region"] = df["Store_Region"].fillna(df["Store_City"].map(REGION_MAP))
     df["Register_ID"] = df["Register_ID"].fillna("MOBILE-POS")
     df["Shift_Name"] = df["Shift_Name"].fillna("Afternoon")
 
-    df.loc[df["Unit_Price"] <= 0, "Unit_Price"] = np.nan
+    df.loc[df["Unit_Price"] <= 0, "Unit_Price"] = np.nan        # bad price -> missing
     sku_median = df.groupby("Item_SKU")["Unit_Price"].transform("median")
     df["Unit_Price"] = df["Unit_Price"].fillna(sku_median)
-    df["Unit_Price"] = df["Unit_Price"].fillna(df["Unit_Price"].median())  # SKU with no valid price
+    df["Unit_Price"] = df["Unit_Price"].fillna(df["Unit_Price"].median())  # backup
+    return df
 
-    #  8: units outliers and checkout duration 
+# 8. Remove outliers
+def fix_outliers(df):
     df = df.dropna(subset=["Units_Sold"])
     df = df[(df["Units_Sold"] > 0) & (df["Units_Sold"] <= 100)]
     df["Units_Sold"] = df["Units_Sold"].astype(int)
-    audit["after_units_filter"] = len(df)
 
     df.loc[df["Checkout_Seconds"] < 0, "Checkout_Seconds"] = np.nan
     df["Checkout_Seconds"] = df["Checkout_Seconds"].fillna(df["Checkout_Seconds"].median())
-    df["Checkout_Seconds"] = df["Checkout_Seconds"].round().astype(int)
+    df["Checkout_Seconds"] = df["Checkout_Seconds"].astype(int)
+    return df
 
-    #  9: cashier rating validation 
-    bad = (df["Cashier_Rating"] < 1.0) | (df["Cashier_Rating"] > 5.0)
-    df.loc[bad, "Cashier_Rating"] = np.nan
+# 9. Fix cashier ratings
+def fix_ratings(df):
+    out_of_range = (df["Cashier_Rating"] < 1.0) | (df["Cashier_Rating"] > 5.0)
+    df.loc[out_of_range, "Cashier_Rating"] = np.nan
     dept_median = df.groupby("Department")["Cashier_Rating"].transform("median")
     df["Cashier_Rating"] = df["Cashier_Rating"].fillna(dept_median).round(1)
-    df["Cashier_Rating"] = df["Cashier_Rating"].fillna(round(df["Cashier_Rating"].median(), 1))
+    return df
 
-    #  10: feature engineering 
+# 10. Add new columns 
+def add_features(df):
     df["Gross_Sales"] = (df["Units_Sold"] * df["Unit_Price"]).round(2)
     df["Net_Sales"] = (df["Gross_Sales"] * (1 - df["Promo_Discount"])).round(2)
     df["Txn_Month"] = df["Txn_Date"].dt.strftime("%Y-%m")
     df["Txn_DayOfWeek"] = df["Txn_Date"].dt.day_name()
-
-    df = df.reset_index(drop=True)
-
-    # Convert pandas 'string' columns back to plain object for clean CSV / downstream use
-    for col in df.select_dtypes("string").columns:
-        df[col] = df[col].astype(object)
-
-    nulls = int(df.isna().sum().sum())
-    assert nulls == 0, f"Cleaned data still has {nulls} null values:\n{df.isna().sum()}"
-
-    audit["rows_final"] = len(df)
-    print_audit(audit)
     return df
 
-def print_audit(a):
-    log("\n=== ROW AUDIT SUMMARY ===")
-    log(f"Raw rows                         : {a['rows_raw']:>6}")
-    log(f"Removed exact duplicates         : {a['rows_raw'] - a['after_exact_dedup']:>6}")
-    log(f"Removed duplicate Receipt_IDs    : {a['after_exact_dedup'] - a['after_id_dedup']:>6}")
-    log(f"Removed invalid/missing dates    : {a['after_id_dedup'] - a['after_date_filter']:>6}")
-    log(f"Removed Units_Sold outliers      : {a['after_date_filter'] - a['after_units_filter']:>6}")
-    log(f"Final rows                       : {a['rows_final']:>6}")
-    log(f"Total rows removed               : {a['rows_raw'] - a['rows_final']:>6}"
-        f"  ({(a['rows_raw'] - a['rows_final']) / a['rows_raw']:.1%})")
-    log("Remaining nulls                  :      0  (assertion passed)")
+def clean(raw):
+    df = raw.copy()
+    # Strip spaces from every column and treat empty text as missing
+    for col in df.columns:
+        df[col] = df[col].str.strip().replace("", np.nan)
+
+    steps = [remove_duplicates, clean_text, fix_cities, fix_dates, fix_numbers,
+             fix_promo, fill_missing, fix_outliers, fix_ratings, add_features]
+    for step in steps:
+        before = len(df)
+        df = step(df.copy())
+        print(f"{step.__name__:<20} rows: {before} -> {len(df)}")
+
+    df = df.reset_index(drop=True)
+    assert df.isna().sum().sum() == 0, "Cleaned data still has missing values!"
+    return df
 
 def main():
     raw = pd.read_csv(RAW_PATH, dtype=str, keep_default_na=False)
+    print(f"Raw rows: {len(raw)}\n")
     cleaned = clean(raw)
     cleaned.to_csv(CLEAN_PATH, index=False)
-    log(f"\nSaved cleaned data -> {CLEAN_PATH.relative_to(ROOT)}  shape={cleaned.shape}")
-    return cleaned
+    print(f"\nFinal rows: {len(cleaned)} | nulls: 0 | saved to {CLEAN_PATH.name}")
 
 if __name__ == "__main__":
     main()
