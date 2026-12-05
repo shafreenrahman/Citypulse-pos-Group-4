@@ -84,11 +84,6 @@ Create `setup.sh` in the project root to provision the folders, virtual environm
 
        python scripts/clean.py
        python scripts/analysis.py --city ALL
-
-#### CLI Arguments (`scripts/analysis.py`)
-- `--city`: Filters all analytical reports by store city (`Mumbai`, `Pune`, `Bengaluru`, `Delhi`, `Hyderabad`) or evaluates all cities combined (`ALL`, default).
-  - Example: `python scripts/analysis.py --city Mumbai`
-
 ---
 
 ## 4. Dataset Schema (`data/raw_data.csv`)
