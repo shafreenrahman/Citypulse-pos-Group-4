@@ -29,6 +29,27 @@ def main():
         return ">20% (Deep)"
     df["Promo_Tier"] = df["Promo_Discount"].apply(promo_tier)
 
+    # 4. Checkout speed bucket
+    df["Checkout_Speed_Bucket"] = pd.cut(
+        df["Checkout_Seconds"], bins=[-1, 30, 60, 120, float("inf")],
+        labels=["<=30s", "31-60s", "61-120s", ">120s"]).astype(str)
+
+    # 5. Terminal flag
+    df["Is_Mobile_POS"] = df["Register_ID"] == "MOBILE-POS"
+
+    # 6. Sales lost
+    df["Sales_Lost"] = df["Gross_Sales"].where(
+        df["Receipt_Status"].isin(["Refunded", "Voided"]), 0)
+
+    # 7. Verify + export
+    money = ["Unit_Price", "Gross_Sales", "Net_Sales", "Promo_Amount", "Sales_Lost"]
+    df[money] = df[money].round(2)
+    assert df.isna().sum().sum() == 0, "Nulls found in silver data"
+    df.to_csv(OUT, index=False)
+    print("Columns:", list(df.columns))
+    print("Shape:", df.shape)
+    print(f"Saved {OUT}")
+
 
 if __name__ == "__main__":
     main()
