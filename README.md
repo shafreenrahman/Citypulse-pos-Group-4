@@ -1,138 +1,284 @@
-# Capstone Project: City Pulse POS — In-Store Checkout & Terminal Analytics
+# City Pulse POS — In-Store Checkout & Terminal Analytics
 
-## Team Information — Citypulse Group - 4
+## Team Information — Citypulse Group 4
 
 | S.No | Name | Roll No | Role |
-| :--- | :--- | :--- | :--- |
-| 1 | **Shafreen** | `AU25UG079` | Owner |
-| 2 | **Lakshya R** | `AU25UG029` | Member |
-| 3 | **Praneeth** | `AU25UG044` | Member |
-| 4 | **Jashan** | `AU25UG022` | Member |
-| 5 | **Aditya** | `AU25UG002` | Member |
+|---:|---|---|---|
+| 1 | Shafreen | `AU25UG079` | Owner |
+| 2 | Lakshya R | `AU25UG029` | Member |
+| 3 | Praneeth | `AU25UG044` | Member |
+| 4 | Jashan | `AU25UG022` | Member |
+| 5 | Aditya | `AU25UG002` | Member |
 
 ---
 
 ## 1. Project Overview
+
 - **Project Name:** City Pulse POS
-- **Industry Domain:** Retail (Multi-City In-Store Point-of-Sale Operations)
-- **Primary Technology:** Python (`pandas`, `numpy`)
-- **Development Environment:** Visual Studio Code (VS Code)
-- **Dataset:** `data/raw_data.csv` (1,235 raw POS receipt records across 5 major cities in 2025)
+- **Industry:** Retail
+- **Main Language:** Python
+- **Libraries:** pandas, numpy and matplotlib
+- **IDE:** Visual Studio Code
+- **Dataset:** `data/raw_data.csv`
+- **Raw Records:** 1,235 POS receipt records from 2025
 
-**Business Context:**  
-City Pulse POS powers physical checkout lanes and mobile handheld registers across retail stores in **Mumbai, Pune, Bengaluru, Delhi, and Hyderabad**. Store operations exported a full year of register receipt logs (`raw_data.csv`), where barcode scanner double-taps, offline terminal sync delays, and manual cashier overrides introduced data anomalies. This repository implements a reproducible, CLI-enabled **Pandas data cleaning and store analytics pipeline** built in VS Code.
+City Pulse POS is a Python project that works with checkout data from retail stores in Mumbai, Pune, Bengaluru, Delhi and Hyderabad.
 
----
+The original data contains problems such as duplicate receipts, incorrect city names, missing values, invalid dates and incorrect numbers.
+
+The project cleans this data, adds useful columns, creates business reports and displays the results using charts.
 
 ## 2. Project Structure
 
-    city-pulse-pos/
-    ├── readme.md
-    ├── setup.sh
-    ├── requirement.txt
-    ├── data/
-    │   ├── raw_data.csv
-    │   ├── cleaned_pos_data.csv
-    │   └── pos_kpi_summary.csv
-    └── scripts/
-        ├── clean.py
-        └── analysis.py
+```text
+city_pulse_pos_v2/
+│
+├── data/
+│   ├── raw_data.csv
+│   ├── bronze_data.csv
+│   └── silver_data.csv
+│
+├── scripts/
+│   ├── bronze.py
+│   ├── silver.py
+│   ├── gold.py
+│   └── bi.py
+│
+├── reports/
+│   ├── gold_*.csv
+│   └── *.png
+│
+├── scale_check/
+│   └── raw_data_70k.csv
+│
+├── capstone_instructions.md
+├── readme.md
+├── requirement.txt
+└── setup.sh
+```
 
-*(Execution Outputs: `scripts/clean.py` exports `data/cleaned_pos_data.csv`, and `scripts/analysis.py` prints console KPI tables and exports `data/pos_kpi_summary.csv`.)*
+### What are these files?
 
----
+- `raw_data.csv` contains the original checkout records.
+- `bronze.py` cleans the original data.
+- `silver.py` adds useful columns and calculations.
+- `gold.py` creates business reports.
+- `bi.py` creates charts.
+- `reports/` stores the generated CSV reports and chart images.
+- `scale_check/` contains an additional large dataset for testing.
 
-## 3. VS Code Setup & Execution Guidelines
+## 3. Tools and Libraries
 
-### Step 1: Initialize Workspace in VS Code
-1. Clone or create a folder named `city-pulse-pos` and place `raw_data.csv` inside `city-pulse-pos/data/`.
-2. Open VS Code, go to **File > Open Folder...**, and open `city-pulse-pos`.
-3. Launch the VS Code Integrated Terminal with `Ctrl+`` (Windows/Linux) or `Cmd+`` (macOS).
+- **Python:** Used to write the program.
+- **Pandas:** Used to read, clean and analyse CSV data.
+- **NumPy:** Included as a supporting data library.
+- **Matplotlib:** Used to create charts.
+- **VS Code:** Used to write and run the Python files.
 
-### Step 2: Configure `requirement.txt`
-Create `requirement.txt` in the project root:
+## 4. Dataset Information
 
-    pandas>=2.0.0
-    numpy>=1.24.0
+The raw dataset contains 1,235 receipt records and 15 columns.
 
-### Step 3: Configure `setup.sh`
-Create `setup.sh` in the project root to provision the folders, virtual environment, and dependencies:
+Some important columns are:
 
-    #!/usr/bin/env bash
-    set -e
+| Column | Meaning |
+|---|---|
+| `Receipt_ID` | Receipt number |
+| `Txn_Date` | Date of the transaction |
+| `Store_City` | City of the store |
+| `Store_Region` | Region of the store |
+| `Register_ID` | Checkout register number |
+| `Shift_Name` | Store shift |
+| `Department` | Product department |
+| `Item_SKU` | Product code |
+| `Units_Sold` | Number of units sold |
+| `Unit_Price` | Price of one unit |
+| `Promo_Discount` | Discount applied |
+| `Tender_Type` | Payment method |
+| `Receipt_Status` | Receipt status |
+| `Cashier_Rating` | Customer rating for the cashier |
+| `Checkout_Seconds` | Time taken for checkout |
 
-    echo "Initializing City Pulse POS workspace..."
-    mkdir -p data scripts
+The data includes different date formats, spelling mistakes, duplicate records, missing values and invalid numeric values.
 
-    if [ ! -d ".venv" ]; then
-        python3 -m venv .venv
-        echo "Virtual environment created at .venv"
-    fi
+## 5. How the Project Works
 
-    source .venv/bin/activate
-    pip install --upgrade pip
-    pip install -r requirement.txt
+The project has four steps.
 
-    echo "Setup complete! Activate via: source .venv/bin/activate"
+### Step 1: Bronze — Data Cleaning
 
-*(Windows users can execute `setup.sh` in Git Bash inside VS Code or activate via `.venv\Scripts\activate`.)*
+File: `scripts/bronze.py`
 
-### Step 4: Select Interpreter & Execute Pipeline in VS Code
-1. Run `bash setup.sh` in the terminal.
-2. Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`), select **Python: Select Interpreter**, and choose `./.venv/bin/python`.
-3. Run the scripts sequentially (`analysis.py` supports an optional `--city` filter flag via `argparse`):
+This file cleans the original CSV data.
 
-       python scripts/clean.py
-       python scripts/analysis.py --city ALL
----
+It performs tasks such as:
 
-## 4. Dataset Schema (`data/raw_data.csv`)
+1. Removes duplicate records.
+2. Removes extra spaces.
+3. Corrects city names.
+4. Converts dates into a common format.
+5. Changes text numbers into numeric values.
+6. Corrects discount values.
+7. Fills missing values.
+8. Removes invalid quantities.
+9. Checks cashier ratings.
+10. Saves the cleaned data.
 
-| Column Name | Expected Type | Description & Known Data Anomalies |
-| :--- | :--- | :--- |
-| `Receipt_ID` | `str` | Unique POS receipt identifier (`RCP-20001` onward); contains exact duplicates and duplicate receipt IDs. |
-| `Txn_Date` | `datetime64` | Transaction date in 2025; mixed formats (`YYYY-MM-DD`, `DD/MM/YYYY`, `Mon DD, YYYY`, `YYYY/MM/DD`), nulls, and invalid dates (`2025-02-30`, `INVALID_DATE`). |
-| `Store_City` | `str` | Retail store city; inconsistent casing, spaces, and typos (`Mumabi`, `Bangalore`, `New Delhi`, `hyd`). |
-| `Store_Region` | `str` | Geographic region (`West`, `South`, `North`); ~8% missing values. |
-| `Register_ID` | `str` | Checkout terminal ID (`POS-01` to `POS-08`); extra spaces and nulls representing roving handheld terminals. |
-| `Shift_Name` | `str` | Store shift (`Morning`, `Afternoon`, `Evening`, `Weekend-Peak`); casing/spacing issues and nulls. |
-| `Department` | `str` | Store department (`Electronics`, `Apparel`, `Fresh Produce`, `Home Goods`, `Personal Care`); inconsistent casing/spacing. |
-| `Item_SKU` | `str` | Product barcode SKU (e.g., `POS-EL-101`). |
-| `Units_Sold` | `int` | Quantity scanned; includes negative returns, zeros, text numbers (`two`, `three`), and scanner errors (`500`, `999`). |
-| `Unit_Price` | `float` | Shelf price in USD; includes `$` signs, commas, negative entries, and missing values. |
-| `Promo_Discount` | `float` | Coupon/promo discount; mixed formats (`0.15`, `15%`, `10`), invalid values (`-0.1`, `150`), and nulls. |
-| `Tender_Type` | `str` | Payment tender (`UPI`, `Credit Card`, `Debit Card`, `Store Wallet`, `Cash`); abbreviations (`CC`, `DC`, `Wallet`), mixed case, and nulls. |
-| `Receipt_Status` | `str` | Receipt state (`Settled`, `Refunded`, `Voided`, `Hold`); inconsistent casing. |
-| `Cashier_Rating` | `float` | Pin-pad touchscreen rating (`1.0` to `5.0`); includes nulls and out-of-range values (`0.0`, `-1.0`, `6.5`, `7.5`). |
-| `Checkout_Seconds` | `int` | Cashier scan-to-receipt duration in seconds; includes `' sec'` suffixes, negative values (`-15`), and nulls. |
+**Output:** `data/bronze_data.csv`
 
----
+### Step 2: Silver — Adding Useful Information
 
-## 5. Data Cleaning Pipeline (`scripts/clean.py`)
+File: `scripts/silver.py`
 
-`scripts/clean.py` implements **10 sequential data cleaning and feature engineering rules** using `pandas`:
+This file reads the cleaned data and adds new columns.
 
-1. **Receipt Deduplication:** Removed exact duplicate rows (`drop_duplicates()`) and resolved duplicate `Receipt_ID` entries by keeping the first valid receipt.
-2. **Whitespace & Text Standardization:** Stripped leading/trailing spaces across all string columns and converted `Shift_Name`, `Department`, and `Receipt_Status` to `Title Case` (preserving `'Weekend-Peak'`). Standardized `Tender_Type` abbreviations (`'cc'`/`'credit card'` -> `'Credit Card'`, `'dc'` -> `'Debit Card'`, `'wallet'` -> `'Store Wallet'`, `'upi'` -> `'UPI'`, `'cash'` -> `'Cash'`, and nulls -> `'Unknown'`).
-3. **Store City Normalization:** Mapped all spelling variants and typos in `Store_City` to 5 canonical city names: `'Mumbai'` (`'Mumabi'`), `'Pune'`, `'Bengaluru'` (`'Bangalore'`), `'Delhi'` (`'New Delhi'`), and `'Hyderabad'` (`'hyd'`).
-4. **Multi-Format Date Parsing:** Parsed `Txn_Date` across mixed date formats (`pd.to_datetime(..., format='mixed', dayfirst=True, errors='coerce')`) and dropped rows with `NaT`.
-5. **Numeric String Sanitization:** Mapped text numbers in `Units_Sold` (`'two'` -> `2`, `'three'` -> `3`); stripped `$` and `,` from `Unit_Price`; stripped `' sec'` suffixes from `Checkout_Seconds`; coerced all three columns to numeric types.
-6. **Promo Discount Normalization:** Normalized `Promo_Discount` into clean decimals (`0.0` to `0.80`) by parsing `%` strings (`'15%'` -> `0.15`), scaling whole numbers (`10` -> `0.10`), filling nulls with `0.0`, and resetting out-of-bounds values (`< 0` or `> 0.80`) to `0.0`.
-7. **Domain-Driven Imputation:** Imputed missing `Store_Region` from `Store_City` (`Mumbai`/`Pune` -> `'West'`, `Bengaluru`/`Hyderabad` -> `'South'`, `Delhi` -> `'North'`); filled missing `Register_ID` with `'MOBILE-POS'`; filled missing `Shift_Name` with `'Afternoon'`; replaced `Unit_Price <= 0` with `NaN` and imputed using the median `Unit_Price` per `Item_SKU`.
-8. **Units & Checkout Duration Outlier Filtering:** Dropped rows where `Units_Sold <= 0` or `Units_Sold > 100` and cast `Units_Sold` to `int`; replaced negative `Checkout_Seconds` (`< 0`) with `NaN` and imputed with the column median (`int`).
-9. **Cashier Rating Validation & Imputation:** Set out-of-range `Cashier_Rating` values (`< 1.0` or `> 5.0`) to `NaN`, then imputed missing ratings using the median rating grouped by `Department` (rounded to 1 decimal place).
-10. **Feature Engineering & Export:** Derived `Gross_Sales` (`Units_Sold * Unit_Price`), `Net_Sales` (`Gross_Sales * (1 - Promo_Discount)`), `Txn_Month` (`YYYY-MM`), and `Txn_DayOfWeek` (day name); asserted zero remaining nulls, printed a row-audit summary, and exported to `data/cleaned_pos_data.csv`.
+It calculates:
 
----
+- Gross sales
+- Net sales
+- Promotion amount
+- Transaction month
+- Transaction weekday
+- Weekend information
+- Promotion category
+- Checkout speed category
+- Mobile POS information
+- Sales lost from refunds and voids
 
+**Output:** `data/silver_data.csv`
 
-## 6. Store Performance Findings
+### Step 3: Gold — Business Reports
 
-> **Note:** *Insert your exact console output values below after executing `python scripts/clean.py` and `python scripts/analysis.py --city ALL`.*
+File: `scripts/gold.py`
 
-- **Data Hygiene Audit:** Out of `1,235` raw receipt logs, deduplication, invalid date filtering (`NaT`), and unit outlier removal (`<= 0` or `> 100`) retained **`[INSERT_CLEAN_ROWS]`** validated transactions with `0` remaining missing values.
-- **Chain Topline Performance:** Settled transactions generated **`$[INSERT_NET_SALES]`** in Net Sales across **`[INSERT_SETTLED_COUNT]`** receipts, yielding an Average Basket Value (ABV) of **`$[INSERT_ABV]`**.
-- **Top City & Region:** **`[INSERT_TOP_CITY]`** (`[INSERT_TOP_REGION]` region) led all retail locations with **`[INSERT_CITY_SHARE]%`** of total chain Net Sales.
-- **Department & Shift Insights:** **`[INSERT_TOP_DEPT]`** generated the highest departmental revenue, while the **`[INSERT_TOP_SHIFT]`** shift recorded the highest transaction volume and basket size.
-- **Checkout Speed & Customer Experience:** Fast checkouts (`<=30s`) achieved an average cashier rating of **`[INSERT_FAST_RATING]` / 5.0**, compared to **`[INSERT_SLOW_RATING]` / 5.0** for transactions exceeding `120s` (Pearson $r =$ **`[INSERT_CORR]`**).
-- **Revenue Leakage & Payment Trends:** Voided and refunded receipts accounted for **`$[INSERT_LOST_SALES]`** in lost Gross Sales, while **`[INSERT_TOP_TENDER]`** was the dominant payment tender across all 5 cities.
+This file analyses the data and creates CSV reports.
+
+The reports cover:
+
+1. Overall business performance.
+2. Sales by city and region.
+3. Sales by department.
+4. Top five products.
+5. Monthly sales.
+6. Weekday and shift performance.
+7. Register usage.
+8. Receipt status and lost sales.
+9. Checkout speed and cashier ratings.
+10. Promotion and payment method analysis.
+
+The program also supports a city filter using `--city`.
+
+**Output:** CSV reports saved in the `reports/` folder.
+
+### Step 4: BI — Charts
+
+File: `scripts/bi.py`
+
+This file uses Matplotlib to create 11 charts.
+
+The charts show:
+
+1. Overall business performance.
+2. Sales by city.
+3. Department sales.
+4. Top five products.
+5. Monthly sales.
+6. Weekday and shift performance.
+7. Register usage.
+8. Receipt status.
+9. Checkout speed and cashier ratings.
+10. Promotion categories.
+11. Payment methods by city.
+
+**Output:** 11 PNG chart images saved in the `reports/` folder.
+
+## 6. VS Code Setup and Execution
+
+### Step 1: Open the Project
+
+1. Extract the project ZIP file.
+2. Open VS Code.
+3. Select **File → Open Folder**.
+4. Select the `city_pulse_pos_v2` folder.
+5. Open the terminal in VS Code.
+
+### Step 2: Install the Requirements
+
+Run:
+
+```bash
+bash setup.sh
+```
+
+Activate the virtual environment:
+
+```bash
+source .venv/bin/activate
+```
+
+### Step 3: Run the Python Files
+
+Run the files one by one in this order:
+
+```bash
+python scripts/bronze.py
+```
+
+```bash
+python scripts/silver.py
+```
+
+```bash
+python scripts/gold.py --city ALL
+```
+
+```bash
+python scripts/bi.py
+```
+
+To create reports for only Bengaluru, run:
+
+```bash
+python scripts/gold.py --city Bengaluru
+```
+
+Other supported city names are Mumbai, Pune, Delhi and Hyderabad.
+
+## 7. Project Results
+
+The following results were obtained by running the project on the supplied dataset.
+
+### Data Cleaning Results
+
+- Original records: **1,235**
+- Records after cleaning: **1,119**
+- Missing values after cleaning: **0**
+- Columns in the Silver dataset: **25**
+
+### Business Analysis Results
+
+- Total settled receipts: **914**
+- Total units sold: **2,411**
+- Gross sales: **$318,615.25**
+- Promotion discounts: **$23,313.56**
+- Net sales: **$295,301.66**
+- Average basket value: **$323.09**
+
+### Store Performance Findings
+
+- **Top city:** Bengaluru, with net sales of **$80,001.50** and a **27.09%** share of chain net sales.
+- **Top department:** Electronics, with net sales of **$174,357.74**.
+- **Shift performance:** Afternoon and Evening both had the highest number of settled receipts, with **281** each. Evening had the highest shift net sales at **$94,462.35**.
+- **Highest average basket value by shift:** Morning, at **$347.04**.
+- **Checkout ratings:** Checkouts of 30 seconds or less had an average rating of **4.60/5**, while checkouts over 120 seconds had an average rating of **3.54/5**.
+- **Checkout time and rating:** The Pearson correlation was **-0.6798**, showing a negative relationship in this dataset.
+- **Refund and void sales:** These receipts represented **$76,665.08** in gross sales.
+- **Most used payment method:** UPI, with **298** settled receipts.
+
+## 8. Conclusion
+
+City Pulse POS shows how Python can be used to work with real-world checkout data.
+
+The project cleans the data, calculates sales information, compares store performance and creates charts. It also helped us practise Python, Pandas, CSV handling, data analysis and data visualization.
+
+The reports can help a retail business understand sales, payment methods, checkout speed and store performance across different cities.
